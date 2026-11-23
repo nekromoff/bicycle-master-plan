@@ -92,7 +92,7 @@
             i18n.translator.add(translation);
             var core = {};
             core.options = [];
-            core.config={!! json_encode(config('map')) !!};
+            core.config={!! json_encode(Helper::publicConfig()) !!};
             core.storage_path='{{asset('...')}}'.replace('...','');
             core.options.zoom={{ config('map.zoom') }};
             core.options.center=[{{ config('map.center')[0] }},{{config('map.center')[1] }}];

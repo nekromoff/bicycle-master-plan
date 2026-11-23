@@ -10,7 +10,8 @@ class Marker extends Model
 {
     protected $fillable = ['layer_id', 'type', 'lat', 'lon', 'name', 'description', 'url', 'filename', 'email', 'approved', 'outdated', 'deleted'];
 
-    protected $hidden = ['approved', 'deleted', 'updated_at'];
+    // email is a submitter's contact, never part of the public layer data
+    protected $hidden = ['approved', 'deleted', 'updated_at', 'email'];
 
     public function relations(): HasMany
     {

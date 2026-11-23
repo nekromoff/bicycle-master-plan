@@ -371,6 +371,8 @@ class MasterplanController extends Controller
                 if ($bikeshare['bicycle_count']) {
                     $description = trim($stand[$bikeshare['bicycle_count']])."\n".$description;
                 }
+                // a third party's feed, shown as markup on the map, so no tags of its own
+                $description = strip_tags($description);
                 if (is_array($bikeshare['coords'])) {
                     $array = Arr::dot($stand);
                     $lat = $array[$bikeshare['coords'][0]];

@@ -3,7 +3,7 @@
 return [
     'APPLICATION_NAME'   => '', // name of your app
     'CLIENT_ID'          => '', // client ID
-    'KEY_FILE'           => '', // .json file in public/ directory
+    'KEY_FILE'           => storage_path('app/google/key.json'), // service account .json key, never in public/ (it would be downloadable)
     'SPREADSHEETS_SCOPE' => 'https://www.googleapis.com/auth/spreadsheets',
     'SPREADSHEET_FILE'   => '', // ID of file
     'SPREADSHEET_SHEET'  => '', // Name of sheet to extract data from

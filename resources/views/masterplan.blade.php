@@ -61,7 +61,7 @@
         @endif
         <script>
         i18n.translator.add(translation);
-        core.config={!! json_encode(config('map')) !!};
+        core.config={!! json_encode(Helper::publicConfig()) !!};
         core.default_language=core.config.default_language;
         core.editable_layer_id=getEditableLayerId();
         core.storage_path='{{asset('...')}}'.replace('...','');

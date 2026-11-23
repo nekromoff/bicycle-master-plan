@@ -148,7 +148,7 @@
         <script src="{{asset('js/navigation.js')}}?v={{filemtime(public_path('js/navigation.js'))}}"></script>
         <script>
         i18n.translator.add(translation);
-        var core = {config: {!! json_encode(config('map')) !!}};
+        var core = {config: {!! json_encode(Helper::publicConfig()) !!}};
         var base_layer = core.config.layers[0];
         var map = L.map('map', {
             center: core.config.center,

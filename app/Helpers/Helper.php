@@ -32,6 +32,15 @@ class Helper
         return false;
     }
 
+    /**
+     * The map config as the page gets it: without the refresh token (it guards /refresh/*)
+     * and the admins' email addresses, which every visitor would otherwise read in the page source.
+     */
+    public static function publicConfig(): array
+    {
+        return \Illuminate\Support\Arr::except(config('map'), ['refresh_token', 'admins']);
+    }
+
     public static function getFilename($layer_id, $filename, $thumb = true)
     {
         // URL
