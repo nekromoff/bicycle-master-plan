@@ -14,7 +14,7 @@ return Application::configure(basePath: dirname(__DIR__))
         // Fideloper TrustProxies setup where $proxies was null.
         // the language cookie is written by the page's JavaScript, so it is not encrypted
         $middleware->encryptCookies(except: ['language']);
-        $middleware->web(append: [\App\Http\Middleware\Language::class]);
+        $middleware->web(append: [\App\Http\Middleware\Language::class, \App\Http\Middleware\SnowSeason::class]);
     })
     ->withExceptions(function (Exceptions $exceptions): void {
         //
