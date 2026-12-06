@@ -1,0 +1,318 @@
+/*
+    Snow reports: the marker of a report, drawn like navigation's A and B markers, the time filter
+    on the map, and the /snow page. Colours, buttons and inputs are the app's own (Bootstrap, main.css).
+    A state class (snow-state-1 to 4, the marker type) sets its colour and symbol once.
+*/
+/* \FE0E asks for the plain symbol, so that phones do not draw the snowflake as a coloured emoji */
+.snow-state-1 {
+    --snow-c: #0b7285;
+    --snow-g: '\2744\FE0E';
+}
+.snow-state-2 {
+    --snow-c: #6f42c1;
+    --snow-g: '≋';
+}
+.snow-state-3 {
+    --snow-c: #fd7e14;
+    --snow-g: '';
+}
+/* a circle half filled, drawn: the ◐ character sits off centre in many fonts */
+.snow-marker.snow-state-3::after {
+    display: inline-block;
+    width: 0.9em;
+    height: 0.9em;
+    border: 0.15em solid #fff;
+    border-radius: 50%;
+    background: linear-gradient(90deg, #fff 50%, transparent 50%);
+    vertical-align: middle;
+    position: relative;
+    top: -0.1em;
+}
+.snow-state-4 {
+    --snow-c: #198754;
+    --snow-g: '✓';
+}
+
+/* the same circle as .navigation-marker, on the map, in the sidebar, the legend and the /snow page */
+.snow-marker {
+    display: inline-block;
+    width: 26px;
+    height: 26px;
+    line-height: 22px;
+    border: 2px solid #fff;
+    border-radius: 50%;
+    background: var(--snow-c, #0b7285);
+    color: #fff;
+    font-size: 13px;
+    font-weight: bold;
+    text-align: center;
+    vertical-align: middle;
+    box-shadow: 0 1px 4px rgba(0, 0, 0, 0.4);
+}
+.snow-marker::after {
+    content: var(--snow-g, '');
+}
+
+/*
+    On the map: centred on Leaflet's 12 px div icon. main.css shrinks markers when zoomed out (to a
+    fifth at city scale), fine for a thousand bike stands; a handful of snow reports is the point of
+    the city view, so they keep their size, a bit smaller only below zoom 13. Reports older than a day
+    stay readable, but step back. The marker is main.css's .marker too: .marker.snow-marker outranks
+    main.css's zoom rules whatever order the stylesheets load in.
+*/
+#map .leaflet-marker-icon .marker.snow-marker {
+    position: relative;
+    display: block;
+    margin: -7px 0 0 -7px;
+    transform: scale(calc(var(--snow-zoom, 1) * var(--snow-age, 1)));
+}
+#map.z10,
+#map.z11,
+#map.z12 {
+    --snow-zoom: 0.75;
+}
+#map .snow-marker.snow-older {
+    --snow-age: 0.8;
+    opacity: 0.75;
+}
+/* how many reports a spot's marker stands for */
+#map .leaflet-marker-icon .snow-marker[data-count]::before {
+    content: attr(data-count);
+    position: absolute;
+    top: -9px;
+    right: -11px;
+    min-width: 17px;
+    height: 17px;
+    padding: 0 4px;
+    border: 1px solid #fff;
+    border-radius: 9px;
+    background: #343a40;
+    color: #fff;
+    font-size: 10px;
+    line-height: 15px;
+    text-align: center;
+}
+
+/* the legend in the layers control and the time panel (one too), and the history: small copies, like navigation's step markers */
+.leaflet-control-layers .snow-marker,
+.snow-timeline .snow-marker {
+    width: 1.5em;
+    height: 1.5em;
+    line-height: calc(1.5em - 2px);
+    border-width: 1px;
+    font-size: 0.75em;
+    box-shadow: none;
+}
+
+/* ---------- time filter on the map ---------- */
+
+/* wide enough for the title and the count on one line in every language */
+.snow-filter {
+    max-width: 300px;
+}
+/* Leaflet colours every link on the map, a button that is a link keeps Bootstrap's white text */
+.snow-filter a.btn-primary {
+    color: #fff;
+}
+.snow-filter-title {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    width: 100%;
+    padding: 0;
+    margin-bottom: 6px;
+    border: 0;
+    background: none;
+    color: inherit;
+    font: inherit;
+    font-weight: bold;
+    text-align: left;
+    white-space: nowrap;
+    cursor: pointer;
+}
+.snow-filter-count {
+    margin-left: auto;
+    font-weight: normal;
+}
+.snow-filter-count::after {
+    content: ' ▴';
+}
+/* folded: only the title row, with the window chosen */
+.snow-filter-current {
+    display: none;
+    font-weight: normal;
+}
+.snow-filter-folded .snow-filter-current {
+    display: inline;
+}
+/* folded, one short row: the snowflake, the window and the count */
+.snow-filter-folded .snow-filter-name {
+    display: none;
+}
+.snow-filter-folded .snow-filter-title {
+    margin-bottom: 0;
+}
+.snow-filter-folded .snow-filter-count::after {
+    content: ' ▾';
+}
+.snow-filter-folded > :not(.snow-filter-title) {
+    display: none !important;
+}
+/* fingers: buttons about 40 px tall */
+@media (pointer: coarse) {
+    .snow-filter-windows .btn,
+    .snow-filter .btn-block {
+        padding-top: 0.5rem;
+        padding-bottom: 0.5rem;
+    }
+    .snow-filter-title {
+        min-height: 32px;
+    }
+}
+/* the four windows on one line in every language: they share the width, with less padding */
+.snow-filter-windows {
+    display: flex;
+    gap: 4px;
+}
+.snow-filter-windows .btn {
+    flex: 1 1 auto;
+    padding-left: 0.3rem;
+    padding-right: 0.3rem;
+    white-space: nowrap;
+}
+/* the pale marker in the panel, as on the map */
+.snow-filter-older {
+    margin-top: 6px;
+}
+.snow-filter-older .snow-marker {
+    opacity: 0.75;
+}
+.snow-filter-day {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    margin: 6px 0 0;
+}
+
+/* ---------- sidebar ---------- */
+
+.snow-sidebar dl {
+    display: grid;
+    grid-template-columns: auto 1fr;
+    gap: 2px 12px;
+}
+.snow-sidebar dd {
+    margin: 0;
+}
+.snow-timeline td {
+    vertical-align: middle;
+}
+.snow-timeline tr[data-snow-id] {
+    cursor: pointer;
+}
+.snow-timeline tr.current {
+    font-weight: bold;
+    cursor: default;
+}
+.snow-timeline img {
+    width: 64px;
+    height: 44px;
+    object-fit: cover;
+}
+
+/* ---------- the /snow page: one column, large buttons for gloves ---------- */
+
+/* main.css fixes the page to the screen for the full screen map; this page is longer and scrolls */
+html.snow-page,
+html.snow-page body {
+    height: auto;
+    overflow: auto;
+}
+
+.snow-main {
+    max-width: 520px;
+    margin: 0 auto;
+    padding-left: 15px;
+    padding-right: 15px;
+}
+/* small, so that the place, the state and Send fit on a phone, but the whole photo, upright or wide */
+.snow-preview {
+    display: block;
+    width: auto;
+    max-width: 100%;
+    max-height: 180px;
+    margin: 0 auto;
+}
+/* the status's green, darker than Bootstrap's for daylight (7:1 on white) */
+.snow-location-status.text-success {
+    color: #1e6b33 !important;
+}
+.snow-location-status {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    min-height: 32px;
+}
+.snow-picker {
+    position: relative;
+    height: 180px;
+    overflow: hidden;
+}
+.snow-picker.picking {
+    height: 320px;
+}
+#picker-map {
+    position: absolute;
+    top: 0;
+    right: 0;
+    bottom: 0;
+    left: 0;
+}
+.snow-map-locked {
+    cursor: default;
+}
+/* the pin stays in the middle, the map moves under it; its tip is the place */
+.snow-pin {
+    position: absolute;
+    left: 50%;
+    top: 50%;
+    /* a 30 px square turned 45°: its tip is 21 px below its centre, and goes on the map's centre */
+    box-sizing: border-box;
+    width: 30px;
+    height: 30px;
+    margin: -36px 0 0 -15px;
+    z-index: 500;
+    pointer-events: none;
+    background: #8b1a1a;
+    border: 3px solid #fff;
+    border-radius: 50% 50% 50% 0;
+    transform: rotate(-45deg);
+    box-shadow: 0 1px 4px rgba(0, 0, 0, 0.4);
+}
+.snow-pin::after {
+    content: '';
+    position: absolute;
+    left: 7px;
+    top: 7px;
+    /* the white dot inside */
+    width: 10px;
+    height: 10px;
+    border-radius: 50%;
+    background: #fff;
+}
+.snow-states {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 8px;
+}
+.snow-state {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    text-align: left;
+    white-space: normal;
+}
+/* a long label (Slovak) must not squeeze the circle into an oval */
+.snow-state .snow-marker {
+    flex-shrink: 0;
+}

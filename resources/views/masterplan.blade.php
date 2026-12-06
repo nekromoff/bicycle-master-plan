@@ -1,3 +1,4 @@
+@php($snow = \App\Services\SnowSettings::get())
 <!doctype html>
 <html lang="{{config('map.language')}}">
     <head>
@@ -13,6 +14,9 @@
         <link rel="stylesheet" href="{{asset(config('map.stylesheet'))}}">
         @if (config('map.navigation'))
             <link rel="stylesheet" href="{{asset('css/navigation.css')}}?v={{filemtime(public_path('css/navigation.css'))}}">
+        @endif
+        @if ($snow['open'] ?? false)
+            <link rel="stylesheet" href="{{asset('css/snow.css')}}?v={{filemtime(public_path('css/snow.css'))}}">
         @endif
         <link rel="canonical" href="{{secure_url('/')}}" />
         <meta name="description" content="{{substr(strip_tags(Helper::intro()),0,300)}}">
@@ -58,6 +62,10 @@
         @if (config('map.navigation'))
             <script src="{{asset('js/guidance.js')}}?v={{filemtime(public_path('js/guidance.js'))}}"></script>
             <script src="{{asset('js/navigation.js')}}?v={{filemtime(public_path('js/navigation.js'))}}"></script>
+        @endif
+        @if ($snow['open'] ?? false)
+            <script src="{{asset('js/snow-core.js')}}?v={{filemtime(public_path('js/snow-core.js'))}}"></script>
+            <script src="{{asset('js/snow.js')}}?v={{filemtime(public_path('js/snow.js'))}}"></script>
         @endif
         <script>
         i18n.translator.add(translation);
@@ -162,6 +170,9 @@
             openHelp(introContent());
             map.setView([core.options.center[0], core.options.center[1]], core.options.zoom);
         }
+        @if ($snow['open'] ?? false)
+            snow.init(map, {!! json_encode(['layer' => $snow['layer'], 'window' => $snow['window'], 'admin' => Helper::isAdmin(), 'states' => \App\Http\Controllers\SnowController::STATES]) !!});
+        @endif
         {!!Helper::jsSetupClusters()!!}
         {{-- before the UI buttons: top corners stack downwards, so navigation lands above help --}}
         @if (config('map.navigation'))

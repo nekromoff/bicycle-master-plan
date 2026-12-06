@@ -81,6 +81,24 @@ core.context_menu = null;
     nothing. Optional features keep their own state in the link this way, e.g. a route.
 */
 core.fragment_params = [];
+/*
+    What an optional feature changes for one layer, keyed by layer id, e.g. snow reports:
+    url - where its data is loaded from, instead of the day cached layer data
+    parsed() - called once its markers are made
+    markerClasses(marker) - extra classes of a marker
+    content(marker, layer_id) - its sidebar, written anew on every open
+    The map fires 'selectionchange' when a marker or path is opened or closed.
+*/
+core.layer_handlers = {};
+
+function layerHandler(layer_id) {
+    return core.layer_handlers[layer_id] || {};
+}
+
+// the share button of a marker's or path's sidebar
+function shareButton() {
+    return '<button class="btn btn-lg btn-outline-dark float-right share" data-toggle="tooltip" data-placement="bottom" title="' + i18n('Copy link to clipboard') + '">' + SHARE_ICON + ' <span data-i18n="Share">' + i18n('Share') + '</span></button>';
+}
 
 /*
     Small DOM helpers, so that the rest of the file reads the way it did while it was
@@ -762,6 +780,7 @@ function removeObjectFragment() {
     core.options.marker_id = undefined;
     core.options.path_id = undefined;
     rewriteFragment();
+    map.fire('selectionchange');
 }
 
 function getLayerId(layer) {
@@ -803,6 +822,11 @@ function fetchLayer(layer_id, type) {
     var url = 'data/layer/' + layer_id;
     if (type) {
         url = url + '/' + type;
+    }
+    // a layer that changes by the minute has its own URL, the day cached layer data would hide what is new
+    var handler = layerHandler(layer_id);
+    if (handler.url) {
+        url = handler.url;
     }
     fetch(url, {
         headers: {
@@ -963,6 +987,10 @@ function parseLayer(data, layer_id, type) {
         parsePaths(data, layer_id, type);
         parseMarkers(data, layer_id, type);
         core.layers_parsed[parsed_key] = true;
+        var handler = layerHandler(layer_id);
+        if (handler.parsed) {
+            handler.parsed();
+        }
     }
     showLayer(layer_id, type);
 }
@@ -1245,10 +1273,10 @@ function buildPathContent(path) {
             content = content + escapeHtml(path.info.name);
         }
         if (path.info.name != undefined && path.info.name) {
-            content = content + '<button class="btn btn-lg btn-outline-dark float-right share" data-toggle="tooltip" data-placement="bottom" title="' + i18n('Copy link to clipboard') + '">' + SHARE_ICON + ' <span data-i18n="Share">' + i18n('Share') + '</span></button>';
+            content = content + shareButton();
             content = content + '</h2>';
         } else {
-            content = content + '<button class="btn btn-lg btn-outline-dark float-right share" data-toggle="tooltip" data-placement="bottom" title="' + i18n('Copy link to clipboard') + '">' + SHARE_ICON + ' <span data-i18n="Share">' + i18n('Share') + '</span></button>';
+            content = content + shareButton();
         }
         if (path.info.name == undefined) {
             content = content + '<strong>';
@@ -1356,9 +1384,13 @@ function capacityTier(capacity) {
 }
 
 function parseMarkers(data, layer_id, type) {
+    var handler = layerHandler(layer_id);
     for (var marker_key in data.markers) {
         var marker = data.markers[marker_key];
         var marker_content = '<div class="marker ';
+        if (handler.markerClasses) {
+            marker_content = marker_content + handler.markerClasses(marker) + ' ';
+        }
         if (core.config.layers[layer_id].class) {
             marker_content = marker_content + normalize(core.config.layers[layer_id].class) + ' '
         }
@@ -1700,6 +1732,10 @@ function getMarkerContent(marker_id) {
     if (marker_layer == undefined) {
         return '';
     }
+    var handler = layerHandler(marker_layer.options.layer_id);
+    if (handler.content) {
+        return handler.content(marker_layer.options.marker_data, marker_layer.options.layer_id);
+    }
     if (marker_layer.options.content == undefined) {
         marker_layer.options.content = buildMarkerContent(marker_layer.options.marker_data, marker_layer.options.layer_id, marker_layer.options.signs);
     }
@@ -1740,9 +1776,9 @@ function buildMarkerContent(marker, layer_id, signs) {
         content = content + escapeHtml(marker.info.name);
     }
     if (has_name) {
-        content = content + '<button class="btn btn-lg btn-outline-dark float-right share" data-toggle="tooltip" data-placement="bottom" title="' + i18n('Copy link to clipboard') + '">' + SHARE_ICON + ' <span data-i18n="Share">' + i18n('Share') + '</span></button></h2>';
+        content = content + shareButton() + '</h2>';
     } else {
-        content = content + '<button class="btn btn-lg btn-outline-dark float-right share" data-toggle="tooltip" data-placement="bottom" title="' + i18n('Copy link to clipboard') + '">' + SHARE_ICON + ' <span data-i18n="Share">' + i18n('Share') + '</span></button>';
+        content = content + shareButton();
     }
     if (marker.url != undefined && marker.url && safeUrl(marker.url)) {
         content = content + '<a href="' + safeUrl(marker.url) + '">' + i18n('Link') + '</a><br>';
@@ -2254,6 +2290,7 @@ function toggleSidebarCheck(id, type) {
             highlightPath();
             rewriteFragment();
         }
+        map.fire('selectionchange');
     }
     qsa('#sidebar-content .share').forEach(function(element) {
         bindOnce(element, 'click', copyLink);

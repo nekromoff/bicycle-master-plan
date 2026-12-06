@@ -16,6 +16,13 @@ class Helper
         return false;
     }
 
+    public static function isAdmin(): bool
+    {
+        $user = Auth::user();
+
+        return $user and in_array($user->email, config('map.admins', []), true);
+    }
+
     public static function getEditableLayerTypes()
     {
         if (self::getEditableLayerId()) {

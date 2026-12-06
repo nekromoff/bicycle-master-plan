@@ -256,6 +256,43 @@ With `respect_oneway` a way is ridden only in its allowed direction:
 
 The graph is built in the browser. With roads and footpaths for a whole city the roads file is large (Bratislava: about 13 MB, 3 MB compressed), so the first route takes a few seconds on slower phones.
 
+## Snow reports
+*Optional.* Lets anyone report a bike path that is not cleared of snow or ice with a photo from their phone, and shows the reports on the map for the last few days, so it can be seen where and when paths were (not) cleared.
+
+### Enabling
+1. Run `php artisan migrate` (adds `taken_at` and `location_source` to `markers`, and an index for the season's reports).
+2. Add an ordinary marker layer, not `editable` and without `types`, and a `snow` block to `config/map.php`. `config/map.example.php` has both, commented. `snow.layer` is the layer's id; the other keys are optional:
+
+| Key | Default | Meaning |
+|---|---|---|
+| `layer` | none | id of the snow layer |
+| `window` | `3d` | time window the map opens with: `24h`, `3d`, `7d` or `season` |
+| `season` | `['from' => '11-15', 'to' => '03-31']` | the winter, month-day; over New Year when `from` is after `to`. Out of it the layer is taken off the map and `/snow` says when reporting opens again; the map's `season` window starts on `from` |
+| `max_photo_age_hours` | `48` | photos taken longer ago are refused |
+| `rate_limit` | `10` | reports one visitor (IP address) may send per hour; behind a reverse proxy, configure Laravel's trusted proxies, or every visitor shares the proxy's address and limit |
+| `photo_size` | `1600` | longer side of a stored photo in pixels |
+| `paths` | navigation's `layer` | the path layer drawn in `/snow`'s map picker, so that the pin can be put on the path |
+| `urls` | `[]` | more addresses of `/snow`, each shown in its language whatever the visitor chose on the map, e.g. `['sneh' => 'sk']` for `/sneh` in Slovak |
+| `timezone` | `Europe/Bratislava` | local time of photos whose EXIF time, or a sent `taken_at`, has no offset |
+
+3. Make sure uploads work as for the editable layer (`storage/app/public/uploads/`, `public/storage` link). PHP's `gd` extension is needed: every photo is turned upright, resized and saved again without metadata on the server, and one it cannot open is refused rather than published with its metadata. With `exif`, a photo sent without a position is placed by its own GPS.
+
+### Reporting: `/snow`
+A one-screen page for phones, linked from the map's snow panel:
+1. **Take a photo** (opens the camera) or choose one from the gallery.
+2. **Where:** read from the photo's EXIF GPS; if it has none, the phone's position is used when the photo was just taken and the fix is better than 100 m; otherwise a small map opens and the visitor moves it under a pin. The place can always be corrected on that map.
+3. **What the path is like:** snow, ice / frozen, partly cleared, cleared.
+4. **Send.** The report is on the map at once (`approved` = 1). Admins remove one from its sidebar (*Remove report*: sets `deleted` and deletes the photo file).
+
+The browser reads the position and the time the photo was taken, then sends only a smaller copy drawn on a canvas, so the phone's metadata never leaves it. Photos older than `max_photo_age_hours` are refused: their age is the EXIF time, or else the file's date, which only keeps old photos out and is not shown as the time the photo was taken (a photo without either is placed by when it was sent). Places outside `bounding_box`, pictures over 16 megapixels, and photos with no position and no place set are refused too. The phone's position is only used for a photo known to be just taken. One visitor (IP address) may send `rate_limit` reports an hour, also when sending several at once; refused ones do not count. The page itself has no map to learn and no form fields to type into.
+
+`/snow/report` is protected against cross-site requests like the rest of the app (CSRF token from the page; the page renews an expired one by itself). Another sender inside the app, such as a future chat bot route, can create reports the same way with `photo`, `state` (1 snow, 2 ice, 3 partly cleared, 4 cleared) and optionally `lat`, `lon`, `location_source` (`exif`, `device`, `map`), `taken_at` (ISO 8601). Without `lat`/`lon` the photo's own GPS is used.
+
+### On the map
+A report is drawn like navigation's A and B markers, a circle in the colour of its state: ❄ snow, ≋ ice, ◐ partly cleared, ✓ cleared. Its texts are in `public/translations/`, so they follow the map's language switch; the layer's name and legend are translated through `translations` in the config, as in the example. The snow layer is loaded from `/snow/data` (this season's reports, checked again on every load with an ETag, unlike the day-cached `/data/layer`, so a report just sent is there). While it is switched on, a panel shows how many reports are in the window and switches the window between **24 h**, **3 days**, **7 days**, **Season** or one chosen **day**. Reports are placed by the time the photo was taken, or else when it was sent; reports older than a day are drawn smaller and paler (the panel says so). Reports within 30 m of each other are one spot: the map shows its newest report in the window, with the number of reports there, and the report's sidebar lists the spot's history (the newest ten, the rest behind *Show all*). On a phone the panel starts folded to one row. The window is kept in the address (`&snow=7d`, `&snow=2026-12-01`), so a link shows the same reports. A report linked to or opened (`&m=`) is the one its spot shows, whatever the window, until it is closed.
+
+`public/js/snow-core.js` (EXIF reading, time windows, grouping into spots) has no map or page dependency and is tested in Node: `npm test`.
+
 ## Automatic data update
 The refresh URLs are protected: set a random secret as `MAP_REFRESH_TOKEN` in `.env` and pass it as `?token=`; a logged in administrator can open them without it. Then setup cron to call them daily (or other interval), e.g.:
 ```
